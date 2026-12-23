@@ -1,0 +1,330 @@
+"""Multilingual labels, localized receipt IDs, and prompt helpers for 5 languages."""
+
+SUPPORTED_LANGUAGES = ("en", "hi", "ur", "no", "es")
+
+LANGUAGE_PROMPTS = {
+    "en": "English",
+    "hi": "Hindi (हिन्दी in Devanagari script)",
+    "ur": "Urdu (اردو in Perso-Arabic script)",
+    "no": "Norwegian (Norsk)",
+    "es": "Spanish (Español)",
+}
+
+DEVANAGARI_DIGITS = str.maketrans("0123456789", "०१२३४५६७८९")
+URDU_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def normalize_lang(lang):
+    code = (lang or "en").strip().lower()
+    return code if code in SUPPORTED_LANGUAGES else "en"
+
+
+def format_localized_receipt_id(lang, raw_digits):
+    """Generates a localized receipt/report ID string for the selected language."""
+    code = normalize_lang(lang)
+    if code == "hi":
+        return f"रसीद-{raw_digits.translate(DEVANAGARI_DIGITS)}"
+    if code == "ur":
+        return f"رسید-{raw_digits.translate(URDU_DIGITS)}"
+    if code == "no":
+        return f"KVITT-{raw_digits}"
+    if code == "es":
+        return f"RECIBO-{raw_digits}"
+    return f"XR-{raw_digits}"
+
+
+def format_localized_pdf_filename(lang, receipt_id):
+    """Generates a localized PDF filename matching the selected language."""
+    code = normalize_lang(lang)
+    prefixes = {
+        "en": "Chest_XRay_Report",
+        "hi": "छाती_एक्सरे_रिपोर्ट",
+        "ur": "سینہ_ایکس_رے_رپورٹ",
+        "no": "Rontgen_Toraks_Rapport",
+        "es": "Informe_RayosX_Torax",
+    }
+    return f"{prefixes[code]}_{receipt_id}.pdf"
+
+
+LOCALE_STRINGS = {
+    "en": {
+        "centre_name": "XRAYGPT Diagnostic & AI Radiology Centre",
+        "centre_address": "Thoracic Imaging & Decision-Support Unit",
+        "report_banner": "CHEST X-RAY RADIOLOGY REPORT",
+        "page2_banner": "CHEST X-RAY REPORT — CLINICAL EVALUATION (PAGE 2 OF 2)",
+        "report_id_lbl": "Report / Receipt ID",
+        "report_dt_lbl": "Report Date & Time",
+        "address_lbl": "Address",
+        "contact_lbl": "Contact",
+        "simple_heading": "IN SIMPLE WORDS (WHAT ACTUALLY HAPPENED)",
+        "patient_sec": "PATIENT INFORMATION",
+        "exam_sec": "EXAMINATION DETAILS",
+        "full_name": "Full Name",
+        "dob_age": "DOB / Age",
+        "gender_blood": "Gender / Blood Group",
+        "phone": "Phone Number",
+        "email": "Email Address",
+        "modality": "Study / Modality",
+        "modality_val": "Chest X-Ray (Radiograph)",
+        "view": "Projection / View",
+        "pipeline": "Scan Pipeline",
+        "pipeline_val": "BLIP CXR + Swin-T5 Vision-Language Pipeline",
+        "smoking": "Smoking History",
+        "allergies": "Known Allergies",
+        "history_sec": "PAST HEALTH ISSUES & CLINICAL HISTORY",
+        "cert_lbl": "Uploaded Past Medical Certificate / Prior Record",
+        "xray_sec": "CHEST X-RAY IMAGE",
+        "findings_sec": "DETAILED RADIOLOGICAL FINDINGS",
+        "impression_sec": "IMPRESSION / CONCLUSION",
+        "recommendations_sec": "RECOMMENDATIONS & CLINICAL FOLLOW-UP",
+        "rad_sec": "RADIOLOGIST DETAILS",
+        "sig_sec": "SIGNATURE & VERIFICATION",
+        "rad_authority_lbl": "Reporting Authority",
+        "rad_authority_val": "AI-Assisted Preliminary Review",
+        "rad_qual_lbl": "Qualification / Role",
+        "rad_qual_val": "Licensed Radiologist Verification Required",
+        "rad_centre_lbl": "Diagnostic Centre",
+        "ver_status_lbl": "Verification Status",
+        "ver_status_val": "Pending Licensed Radiologist Signature & Verification",
+        "sig_line_lbl": "Authorized Signature",
+        "disclaimer": (
+            "Disclaimer: This 2-page report was generated using an AI Vision-Language + LLM pipeline solely from the "
+            "uploaded chest X-ray image and patient-provided background. It must be reviewed and signed by a licensed "
+            "radiologist or physician before medical action."
+        ),
+        "footer_tpl": "XRAYGPT Radiology Report | ID: {rid} | Generated: {dt}",
+        "page_tpl": "Page {p} of {total}",
+        "not_provided": "Not Provided",
+        "not_specified": "Not Specified",
+        "none_reported": "None reported.",
+        "none_attached": "None attached",
+        "yrs": "yrs",
+        "off_topic": "This is not related to the generated report. Please ask a question related to the generated report.",
+        "chat_error": "I am unable to process this request at the moment. Please try again later.",
+        "fallback_rec": "Please correlate these findings with clinical symptoms and consult a qualified physician or radiologist.",
+    },
+    "hi": {
+        "centre_name": "XRAYGPT डायग्नोस्टिक एवं AI रेडियोलॉजी केंद्र",
+        "centre_address": "थोरेसिक इमेजिंग एवं निर्णय-सहायता इकाई",
+        "report_banner": "चेस्ट एक्स-रे रेडियोलॉजी रिपोर्ट",
+        "page2_banner": "चेस्ट एक्स-रे रिपोर्ट — क्लिनिकल मूल्यांकन (पृष्ठ 2 / 2)",
+        "report_id_lbl": "रिपोर्ट / रसीद आईडी",
+        "report_dt_lbl": "रिपोर्ट दिनांक व समय",
+        "address_lbl": "पता",
+        "contact_lbl": "संपर्क",
+        "simple_heading": "सरल शब्दों में (वास्तव में क्या हुआ)",
+        "patient_sec": "मरीज़ का विवरण",
+        "exam_sec": "जांच का विवरण",
+        "full_name": "पूरा नाम",
+        "dob_age": "जन्म तिथि / आयु",
+        "gender_blood": "लिंग / ब्लड ग्रुप",
+        "phone": "फ़ोन नंबर",
+        "email": "ईमेल पता",
+        "modality": "जांच प्रकार",
+        "modality_val": "चेस्ट एक्स-रे (रेडियोग्राफ)",
+        "view": "प्रोजेक्शन / व्यू",
+        "pipeline": "स्कैन पाइपलाइन",
+        "pipeline_val": "BLIP CXR + Swin-T5 विज़न-लैंग्वेज पाइपलाइन",
+        "smoking": "धूम्रपान इतिहास",
+        "allergies": "ज्ञात एलर्जी",
+        "history_sec": "पिछली स्वास्थ्य समस्याएं एवं क्लिनिकल इतिहास",
+        "cert_lbl": "अपलोड किया गया पिछला मेडिकल प्रमाणपत्र / रिकॉर्ड",
+        "xray_sec": "चेस्ट एक्स-रे इमेज",
+        "findings_sec": "विस्तृत रेडियोलॉजिकल निष्कर्ष",
+        "impression_sec": "निष्कर्ष / सारांश (Impression)",
+        "recommendations_sec": "सुझाव एवं आगे की देखभाल",
+        "rad_sec": "रेडियोलॉजिस्ट विवरण",
+        "sig_sec": "हस्ताक्षर एवं सत्यापन",
+        "rad_authority_lbl": "रिपोर्टिंग प्राधिकारी",
+        "rad_authority_val": "AI-सहायता प्राप्त प्रारंभिक समीक्षा",
+        "rad_qual_lbl": "योग्यता / भूमिका",
+        "rad_qual_val": "लाइसेंस प्राप्त रेडियोलॉजिस्ट द्वारा सत्यापन आवश्यक",
+        "rad_centre_lbl": "डायग्नोस्टिक केंद्र",
+        "ver_status_lbl": "सत्यापन स्थिति",
+        "ver_status_val": "लाइसेंस प्राप्त रेडियोलॉजिस्ट के हस्ताक्षर लंबित",
+        "sig_line_lbl": "अधिकृत हस्ताक्षर",
+        "disclaimer": (
+            "अस्वीकरण: यह 2-पृष्ठ की रिपोर्ट केवल अपलोड की गई चेस्ट एक्स-रे छवि और मरीज़ द्वारा दिए गए विवरण के आधार पर "
+            "AI पाइपलाइन द्वारा तैयार की गई है। किसी भी चिकित्सा निर्णय से पहले योग्य डॉक्टर या रेडियोलॉजिस्ट से सत्यापन आवश्यक है।"
+        ),
+        "footer_tpl": "XRAYGPT रेडियोलॉजी रिपोर्ट | आईडी: {rid} | दिनांक: {dt}",
+        "page_tpl": "पृष्ठ {p} / {total}",
+        "not_provided": "उपलब्ध नहीं",
+        "not_specified": "निर्दिष्ट नहीं",
+        "none_reported": "कोई जानकारी नहीं दी गई।",
+        "none_attached": "कोई प्रमाणपत्र संलग्न नहीं",
+        "yrs": "वर्ष",
+        "off_topic": "यह जनरेट की गई रिपोर्ट से संबंधित नहीं है। कृपया केवल जनरेट की गई रिपोर्ट से संबंधित प्रश्न पूछें।",
+        "chat_error": "मैं इस समय इस अनुरोध को प्रोसेस करने में असमर्थ हूँ। कृपया बाद में पुनः प्रयास करें।",
+        "fallback_rec": "कृपया इन निष्कर्षों को अपने लक्षणों के साथ जोड़कर देखें और योग्य डॉक्टर या रेडियोलॉजिस्ट से परामर्श लें।",
+    },
+    "ur": {
+        "centre_name": "XRAYGPT تشخیصی اور AI ریڈیولوجی سینٹر",
+        "centre_address": "تھوراسک امیجنگ اور کلینیکل اسسٹنس یونٹ",
+        "report_banner": "چیسٹ ایکس رے ریڈیولوجی رپورٹ",
+        "page2_banner": "چیسٹ ایکس رے رپورٹ — کلینیکل جائزہ (صفحہ 2 از 2)",
+        "report_id_lbl": "رپورٹ / رسید آئی ڈی",
+        "report_dt_lbl": "رپورٹ کی تاریخ اور وقت",
+        "address_lbl": "پتہ",
+        "contact_lbl": "رابطہ",
+        "simple_heading": "آسان الفاظ میں (اصل میں کیا ہوا)",
+        "patient_sec": "مریض کی معلومات",
+        "exam_sec": "معائنہ کی تفصیلات",
+        "full_name": "پورا نام",
+        "dob_age": "تاریخ پیدائش / عمر",
+        "gender_blood": "جنس / بلڈ گروپ",
+        "phone": "فون نمبر",
+        "email": "ای میل",
+        "modality": "معائنہ کی قسم",
+        "modality_val": "چیسٹ ایکس رے (ریڈیوگراف)",
+        "view": "ایکس رے ویو",
+        "pipeline": "اسکین پائپ لائن",
+        "pipeline_val": "BLIP CXR + Swin-T5 وژن لینگویج پائپ لائن",
+        "smoking": "تمباکو نوشی کی تاریخ",
+        "allergies": "معلوم الرجی",
+        "history_sec": "سابقہ طبی مسائل اور تاریخ",
+        "cert_lbl": "اپ لوڈ کردہ سابقہ میڈیکل سرٹیفکیٹ / ریکارڈ",
+        "xray_sec": "چیسٹ ایکس رے تصویر",
+        "findings_sec": "تفصیلی ریڈیولوجیکل نتائج",
+        "impression_sec": "نتیجہ / خلاصہ",
+        "recommendations_sec": "سفارشات اور آئندہ اقدامات",
+        "rad_sec": "ریڈیولوجسٹ کی تفصیلات",
+        "sig_sec": "دستخط اور تصدیق",
+        "rad_authority_lbl": "رپورٹنگ اتھارٹی",
+        "rad_authority_val": "AI معاونت یافتہ ابتدائی جائزہ",
+        "rad_qual_lbl": "اہلیت / کردار",
+        "rad_qual_val": "مستند ریڈیولوجسٹ کی تصدیق ضروری ہے",
+        "rad_centre_lbl": "تشخیصی مرکز",
+        "ver_status_lbl": "تصدیق کی حیثیت",
+        "ver_status_val": "مستند ریڈیولوجسٹ کے دستخط زیر التواء",
+        "sig_line_lbl": "مجاز دستخط",
+        "disclaimer": (
+            "دستبرداری: یہ 2 صفحات پر مشتمل رپورٹ صرف اپ لوڈ کردہ چیسٹ ایکس رے اور مریض کی فراہم کردہ معلومات کی بنیاد پر "
+            "تیار کی گئی ہے۔ کسی بھی طبی فیصلے سے پہلے مستند ڈاکٹر یا ریڈیولوجسٹ سے تصدیق ضروری ہے۔"
+        ),
+        "footer_tpl": "XRAYGPT ریڈیولوجی رپورٹ | آئی ڈی: {rid} | تاریخ: {dt}",
+        "page_tpl": "صفحہ {p} از {total}",
+        "not_provided": "فراہم نہیں کیا گیا",
+        "not_specified": "متعین نہیں",
+        "none_reported": "کوئی تفصیل فراہم نہیں کی گئی۔",
+        "none_attached": "کوئی سرٹیفکیٹ منسلک نہیں",
+        "yrs": "سال",
+        "off_topic": "یہ تیار کردہ رپورٹ سے متعلق نہیں ہے۔ براہِ کرم صرف تیار کردہ رپورٹ سے متعلق سوال پوچھیں۔",
+        "chat_error": "میں اس وقت اس درخواست پر عمل کرنے سے قاصر ہوں۔ براہ کرم بعد میں کوشش کریں۔",
+        "fallback_rec": "براہ کرم ان نتائج کو اپنی علامات کے ساتھ ملا کر دیکھیں اور مستند ڈاکٹر یا ریڈیولوجسٹ سے مشورہ کریں۔",
+    },
+    "no": {
+        "centre_name": "XRAYGPT Diagnostisk & AI Radiologisenter",
+        "centre_address": "Torakal Bildebehandling & Beslutningsstøtte",
+        "report_banner": "RØNTGEN-TORAKS RADIOLOGIRAPPORT",
+        "page2_banner": "RØNTGEN-TORAKS RAPPORT — KLINISK VURDERING (SIDE 2 AV 2)",
+        "report_id_lbl": "Rapport- / Kvitterings-ID",
+        "report_dt_lbl": "Dato og tid",
+        "address_lbl": "Adresse",
+        "contact_lbl": "Kontakt",
+        "simple_heading": "MED ENKLE ORD (HVA SOM SKJEDDE)",
+        "patient_sec": "PASIENTINFORMASJON",
+        "exam_sec": "UNDERSØKELSESDETALJER",
+        "full_name": "Fullt navn",
+        "dob_age": "Fødselsdato / Alder",
+        "gender_blood": "Kjønn / Blodtype",
+        "phone": "Telefonnummer",
+        "email": "E-postadresse",
+        "modality": "Undersøkelse",
+        "modality_val": "Røntgen-toraks (Radiograf)",
+        "view": "Projeksjon / Visning",
+        "pipeline": "Skannemodell",
+        "pipeline_val": "BLIP CXR + Swin-T5 Visjon-Språk Pipeline",
+        "smoking": "Røykevaner",
+        "allergies": "Kjente allergier",
+        "history_sec": "TIDLIGERE HELSEPROBLEMER & KLINISK HISTORIKK",
+        "cert_lbl": "Opplastet legeerklæring / tidligere dokument",
+        "xray_sec": "RØNTGEN-TORAKS BILDE",
+        "findings_sec": "DETALJERTE RADIOLOGISKE FUNN",
+        "impression_sec": "KONKLUSJON / VURDERING",
+        "recommendations_sec": "ANBEFALINGER & OPPFØLGING",
+        "rad_sec": "RADIOLOGDETALJER",
+        "sig_sec": "SIGNATUR & VERIFISERING",
+        "rad_authority_lbl": "Rapporterende instans",
+        "rad_authority_val": "AI-assistert foreløpig vurdering",
+        "rad_qual_lbl": "Kvalifikasjon / Rolle",
+        "rad_qual_val": "Krever godkjenning av autorisert radiolog",
+        "rad_centre_lbl": "Diagnostisk senter",
+        "ver_status_lbl": "Verifiseringsstatus",
+        "ver_status_val": "Venter på signatur fra autorisert radiolog",
+        "sig_line_lbl": "Autorisert signatur",
+        "disclaimer": (
+            "Ansvarsfraskrivelse: Denne 2-siders rapporten er generert av en AI-pipeline basert utelukkende på det "
+            "opplastede røntgenbildet og oppgitte pasientopplysninger. Må gjennomgås av autorisert lege eller radiolog."
+        ),
+        "footer_tpl": "XRAYGPT Radiologirapport | ID: {rid} | Dato: {dt}",
+        "page_tpl": "Side {p} av {total}",
+        "not_provided": "Ikke oppgitt",
+        "not_specified": "Ikke spesifisert",
+        "none_reported": "Ingen oppgitt.",
+        "none_attached": "Ingen vedlagt",
+        "yrs": "år",
+        "off_topic": "Dette er ikke relatert til den genererte rapporten. Vennligst still et spørsmål som gjelder den genererte rapporten.",
+        "chat_error": "Jeg kan ikke behandle denne forespørselen akkurat nå. Vennligst prøv igjen senere.",
+        "fallback_rec": "Vennligst vurder disse funnene sammen med symptomer og rådfør deg med kvalifisert lege eller radiolog.",
+    },
+    "es": {
+        "centre_name": "Centro de Diagnóstico y Radiología IA XRAYGPT",
+        "centre_address": "Unidad de Imagen Torácica y Apoyo Clínico",
+        "report_banner": "INFORME RADIOLÓGICO DE RAYOS X DE TÓRAX",
+        "page2_banner": "INFORME DE RAYOS X — EVALUACIÓN CLÍNICA (PÁGINA 2 DE 2)",
+        "report_id_lbl": "ID de Informe / Recibo",
+        "report_dt_lbl": "Fecha y Hora del Informe",
+        "address_lbl": "Dirección",
+        "contact_lbl": "Contacto",
+        "simple_heading": "EN PALABRAS SIMPLES (QUÉ OCURRIÓ)",
+        "patient_sec": "INFORMACIÓN DEL PACIENTE",
+        "exam_sec": "DETALLES DEL EXAMEN",
+        "full_name": "Nombre Completo",
+        "dob_age": "Fecha de Nac. / Edad",
+        "gender_blood": "Género / Grupo Sanguíneo",
+        "phone": "Teléfono",
+        "email": "Correo Electrónico",
+        "modality": "Estudio / Modalidad",
+        "modality_val": "Rayos X de Tórax (Radiografía)",
+        "view": "Proyección / Vista",
+        "pipeline": "Modelo de Escaneo",
+        "pipeline_val": "Pipeline Visión-Lenguaje BLIP CXR + Swin-T5",
+        "smoking": "Tabaquismo",
+        "allergies": "Alergias Conocidas",
+        "history_sec": "ANTECEDENTES MÉDICOS E HISTORIAL CLÍNICO",
+        "cert_lbl": "Certificado Médico / Informe Previo Adjunto",
+        "xray_sec": "IMAGEN DE RAYOS X DE TÓRAX",
+        "findings_sec": "HALLAZGOS RADIOLÓGICOS DETALLADOS",
+        "impression_sec": "IMPRESIÓN / CONCLUSIÓN",
+        "recommendations_sec": "RECOMENDACIONES Y SEGUIMIENTO",
+        "rad_sec": "DETALLES DEL RADIÓLOGO",
+        "sig_sec": "FIRMA Y VERIFICACIÓN",
+        "rad_authority_lbl": "Autoridad de Informe",
+        "rad_authority_val": "Revisión Preliminar Asistida por IA",
+        "rad_qual_lbl": "Calificación / Rol",
+        "rad_qual_val": "Requiere Verificación de Radiólogo Certificado",
+        "rad_centre_lbl": "Centro Diagnóstico",
+        "ver_status_lbl": "Estado de Verificación",
+        "ver_status_val": "Pendiente de Firma de Radiólogo Certificado",
+        "sig_line_lbl": "Firma Autorizada",
+        "disclaimer": (
+            "Descargo de responsabilidad: Este informe de 2 páginas fue generado por un sistema de IA únicamente a partir "
+            "de la radiografía subida y los antecedentes proporcionados. Debe ser revisado por un médico o radiólogo certificado."
+        ),
+        "footer_tpl": "Informe Radiológico XRAYGPT | ID: {rid} | Fecha: {dt}",
+        "page_tpl": "Página {p} de {total}",
+        "not_provided": "No Proporcionado",
+        "not_specified": "No Especificado",
+        "none_reported": "Ninguno reportado.",
+        "none_attached": "Ninguno adjunto",
+        "yrs": "años",
+        "off_topic": "Esto no está relacionado con el informe generado. Por favor, haga una pregunta relacionada con el informe generado.",
+        "chat_error": "No puedo procesar esta solicitud en este momento. Por favor, inténtelo más tarde.",
+        "fallback_rec": "Correlacione estos hallazgos con los síntomas clínicos y consulte a un médico o radiólogo calificado.",
+    },
+}
+
+
+def get_locale(lang):
+    return LOCALE_STRINGS[normalize_lang(lang)]

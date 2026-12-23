@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}XRAYGPT · Chest X-Ray Report Generation & AI Assistant{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        :root {
+            /* Light Mode: Clinical Daylight Radiology */
+            --primary-color: #0284c7;
+            --primary-dark: #0369a1;
+            --primary-rgb: 2, 132, 199;
+            --accent-teal: #0d9488;
+            --bg-canvas: #f2f7fb;
+            --bg-surface: rgba(255, 255, 255, 0.9);
+            --bg-elevated: #ffffff;
+            --bg-subtle: #e8f1f8;
+            --bg-input: #ffffff;
+            --bg-user-msg: #dbeafe;
+            --bg-bot-msg: #eef4fa;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --border-color: rgba(15, 23, 42, 0.12);
+            --border-strong: rgba(2, 132, 199, 0.35);
+            --grid-line: rgba(2, 132, 199, 0.06);
+            --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.07);
+            --shadow-glow: 0 8px 24px rgba(2, 132, 199, 0.22);
+            --highlight-finding: #dc2626;
+            --scrollbar-track: #e2e8f0;
+            --scrollbar-thumb: #0284c7;
+        }
+
+        body.dark-mode {
+            /* Dark Mode: PACS Radiology Workstation */
+            --primary-color: #38bdf8;
+            --primary-dark: #0ea5e9;
+            --primary-rgb: 56, 189, 248;
+            --accent-teal: #2dd4bf;
+            --bg-canvas: #060b14;
+            --bg-surface: rgba(13, 23, 38, 0.88);
+            --bg-elevated: #0f1c2e;
+            --bg-subtle: #14243b;
+            --bg-input: #122033;
+            --bg-user-msg: #123557;
+            --bg-bot-msg: #16263b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: rgba(148, 163, 184, 0.18);
+            --border-strong: rgba(56, 189, 248, 0.42);
+            --grid-line: rgba(56, 189, 248, 0.055);
+            --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 8px 28px rgba(56, 189, 248, 0.25);
+            --highlight-finding: #fb7185;
+            --scrollbar-track: #0f172a;
+            --scrollbar-thumb: #38bdf8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-canvas);
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 36px 36px;
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+
+        /* --- Unified Radiology Navbar --- */
+        .rad-navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            background: var(--bg-surface);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 0;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .rad-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+        .rad-brand:hover { color: var(--text-primary); }
+
+        .brand-icon-wrap {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-teal));
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow-glow);
+            position: relative;
+        }
+        .brand-icon-wrap::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 14px;
+            border: 1px solid rgba(var(--primary-rgb), 0.45);
+            animation: pulseRing 2.6s ease-out infinite;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.96); opacity: 0.8; }
+            70% { transform: scale(1.14); opacity: 0; }
+            100% { transform: scale(1.14); opacity: 0; }
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .nav-pill-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 7px 13px;
+            border-radius: 8px;
+            transition: color 0.2s ease, background-color 0.2s ease;
+        }
+        .nav-pill-link:hover,
+        .nav-pill-link.active {
+            color: var(--primary-color);
+            background: rgba(var(--primary-rgb), 0.1);
+        }
+
+        .lang-select {
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
+            padding: 6px 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .lang-select:focus { border-color: var(--primary-color); }
+
+        #darkModeToggle {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        #darkModeToggle:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-1px);
+        }
+
+        .btn-rad-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-teal));
+            border: none;
+            color: #ffffff !important;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-glow);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-rad-primary:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            color: #ffffff !important;
+        }
+
+        .btn-rad-outline {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 9px 18px;
+            border-radius: 10px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        .btn-rad-outline:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .rad-footer {
+            margin-top: 48px;
+            padding: 22px 0;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <nav class="rad-navbar">
+        <div class="container-xxl px-3 px-lg-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <a class="rad-brand" href="{{ url_for('index') }}">
+                <div class="brand-icon-wrap">
+                    <i class="fas fa-lungs"></i>
+                </div>
+                <div>
+                    <div class="brand-title">XRAY<span style="color: var(--primary-color);">GPT</span></div>
+                    <div class="brand-sub" data-i18n="brand_sub">Thoracic Radiology AI Workstation</div>
+                </div>
+            </a>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                <a class="nav-pill-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}" data-i18n="nav_home">Home</a>
+                <a class="nav-pill-link d-none d-md-inline-block" href="{{ url_for('index') }}#how-it-works" data-i18n="nav_how">How It Works</a>
+                <a class="nav-pill-link d-none d-lg-inline-block" href="{{ url_for('index') }}#capabilities" data-i18n="nav_features">Capabilities</a>
+
+                <select id="languageSelector" class="lang-select" aria-label="Select Language">
+                    <option value="en">EN · English</option>
+                    <option value="hi">HI · हिन्दी</option>
+                    <option value="ur">UR · اردو</option>
+                    <option value="no">NO · Norsk</option>
+                    <option value="es">ES · Español</option>
+                </select>
+
+                <button id="darkModeToggle" type="button" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+
+                <a href="{{ url_for('generate_page') }}" class="btn-rad-primary {% if request.endpoint in ['generate_page', 'predict'] %}active{% endif %}">
+                    <i class="fas fa-file-medical-alt"></i>
+                    <span data-i18n="nav_generate">Generate Report</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="rad-footer">
+        <div class="container-xxl px-3 px-lg-4">
+            <span data-i18n="footer_note">XRAYGPT · Academic &amp; Medical Education Decision-Support Prototype. All AI outputs require licensed radiologist verification.</span>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='i18n.js') }}"></script>
+    <script>
+        (function () {
+            const body = document.body;
+            const toggle = document.getElementById("darkModeToggle");
+            const icon = toggle ? toggle.querySelector("i") : null;
+
+            function applyTheme(theme) {
+                const isDark = theme === "dark";
+                body.classList.toggle("dark-mode", isDark);
+                if (icon) {
+                    icon.classList.toggle("fa-moon", !isDark);
+                    icon.classList.toggle("fa-sun", isDark);
+                }
+                localStorage.setItem("theme", theme);
+            }
+
+            const savedTheme = localStorage.getItem("theme") ||
+                (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            applyTheme(savedTheme);
+
+            if (toggle) {
+                toggle.addEventListener("click", () => {
+                    applyTheme(body.classList.contains("dark-mode") ? "light" : "dark");
+                });
+            }
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

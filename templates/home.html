@@ -1,0 +1,627 @@
+{% extends "base.html" %}
+
+{% block title %}XRAYGPT · Intelligent Chest X-Ray Radiology Workstation{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        padding: 48px 0 40px;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(var(--primary-rgb), 0.12);
+        border: 1px solid var(--border-strong);
+        color: var(--primary-color);
+        font-weight: 700;
+        font-size: 0.82rem;
+        letter-spacing: 0.03em;
+        margin-bottom: 18px;
+    }
+    .hero-badge .dot-live {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-teal);
+        box-shadow: 0 0 10px var(--accent-teal);
+        animation: blinkDot 1.6s ease-in-out infinite;
+    }
+    @keyframes blinkDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .hero-title {
+        font-size: clamp(2rem, 3.8vw, 3.15rem);
+        font-weight: 800;
+        line-height: 1.14;
+        letter-spacing: -0.025em;
+        margin-bottom: 18px;
+    }
+
+    .hero-desc {
+        font-size: 1.06rem;
+        line-height: 1.7;
+        color: var(--text-secondary);
+        margin-bottom: 26px;
+        max-width: 600px;
+    }
+
+    .telemetry-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 26px;
+    }
+    .telemetry-chip {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        box-shadow: var(--shadow-soft);
+    }
+    .telemetry-chip i { color: var(--primary-color); }
+
+    /* --- Animated Chest X-Ray Scanner Showcase --- */
+    .scanner-frame {
+        position: relative;
+        background: linear-gradient(160deg, #07111f 0%, #0b192c 60%, #071320 100%);
+        border: 2px solid rgba(56, 189, 248, 0.4);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: 0 24px 60px rgba(2, 12, 27, 0.45), inset 0 0 36px rgba(56, 189, 248, 0.08);
+        overflow: hidden;
+        color: #e2e8f0;
+    }
+    .scanner-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: #7dd3fc;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+    }
+    .scanner-viewport {
+        position: relative;
+        border-radius: 14px;
+        background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.12), rgba(4, 9, 18, 0.96) 72%);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        padding: 18px 14px 10px;
+        overflow: hidden;
+        min-height: 350px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Sweeping Laser Scan Beam */
+    .xray-laser-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, transparent 5%, #38bdf8 30%, #2dd4bf 50%, #38bdf8 70%, transparent 95%);
+        box-shadow: 0 0 22px 6px rgba(56, 189, 248, 0.55), 0 0 42px 10px rgba(45, 212, 191, 0.25);
+        z-index: 4;
+        animation: scanSweep 4.2s ease-in-out infinite;
+    }
+    .xray-laser-glow {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 55px;
+        background: linear-gradient(to bottom, rgba(56, 189, 248, 0.18), transparent);
+        z-index: 3;
+        pointer-events: none;
+        animation: scanSweepGlow 4.2s ease-in-out infinite;
+    }
+    @keyframes scanSweep {
+        0% { top: 8%; opacity: 0.35; }
+        50% { top: 84%; opacity: 1; }
+        100% { top: 8%; opacity: 0.35; }
+    }
+    @keyframes scanSweepGlow {
+        0% { top: 8%; }
+        50% { top: 84%; }
+        100% { top: 8%; }
+    }
+
+    .thorax-svg {
+        width: 100%;
+        max-width: 280px;
+        height: auto;
+        filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.22));
+        z-index: 2;
+    }
+    .lung-breath {
+        transform-origin: center;
+        animation: lungBreathe 4.5s ease-in-out infinite;
+    }
+    @keyframes lungBreathe {
+        0%, 100% { transform: scale(1); opacity: 0.85; }
+        50% { transform: scale(1.028); opacity: 1; }
+    }
+
+    /* Floating HUD tags */
+    .hud-tag {
+        position: absolute;
+        z-index: 5;
+        background: rgba(9, 21, 38, 0.88);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #e0f2fe;
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .hud-tag .hud-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #2dd4bf;
+        box-shadow: 0 0 8px #2dd4bf;
+    }
+    .hud-1 { top: 14%; left: 4%; animation: floatHud 3.8s ease-in-out infinite; }
+    .hud-2 { top: 24%; right: 4%; animation: floatHud 4.2s ease-in-out infinite 0.5s; }
+    .hud-3 { bottom: 20%; left: 4%; animation: floatHud 4.0s ease-in-out infinite 1.0s; }
+    .hud-4 { bottom: 22%; right: 4%; animation: floatHud 3.6s ease-in-out infinite 1.4s; }
+    @keyframes floatHud {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+    }
+
+    /* Animated ECG Strip */
+    .ecg-strip {
+        width: 100%;
+        margin-top: 10px;
+        border-top: 1px solid rgba(56, 189, 248, 0.18);
+        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .ecg-line-path {
+        stroke-dasharray: 420;
+        stroke-dashoffset: 420;
+        animation: drawEcg 3.2s linear infinite;
+    }
+    @keyframes drawEcg {
+        0% { stroke-dashoffset: 420; }
+        80% { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: 0; }
+    }
+
+    /* --- Section Styling --- */
+    .section-block {
+        padding: 56px 0 24px;
+    }
+    .section-tag {
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        color: var(--primary-color);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+    }
+    .section-title {
+        font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+        font-weight: 800;
+        margin-bottom: 10px;
+        letter-spacing: -0.02em;
+    }
+    .section-subtitle {
+        color: var(--text-secondary);
+        max-width: 680px;
+        margin: 0 auto 34px;
+        font-size: 1rem;
+    }
+
+    .rad-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 26px;
+        height: 100%;
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: blur(10px);
+        transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .rad-card:hover {
+        transform: translateY(-6px);
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-glow);
+    }
+
+    .step-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: rgba(var(--primary-rgb), 0.12);
+        border: 1px solid var(--border-strong);
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        margin-bottom: 16px;
+    }
+
+    .feat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.18), rgba(13, 148, 136, 0.18));
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        margin-bottom: 14px;
+    }
+
+    /* Multilingual Showcase Banner */
+    .lang-banner {
+        background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.1), rgba(13, 148, 136, 0.12));
+        border: 1px solid var(--border-strong);
+        border-radius: 20px;
+        padding: 34px;
+        margin-top: 34px;
+    }
+    .lang-pill-btn {
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .lang-pill-btn:hover,
+    .lang-pill-btn.active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #ffffff;
+        transform: translateY(-2px);
+    }
+
+    /* Bottom CTA */
+    .bottom-cta-box {
+        background: linear-gradient(135deg, #0b2545 0%, #0f3a60 55%, #0d5c63 100%);
+        color: #ffffff;
+        border-radius: 22px;
+        padding: 44px 28px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(2, 12, 27, 0.25);
+        margin-top: 42px;
+    }
+    .bottom-cta-box p { color: #cbd5e1; max-width: 600px; margin: 10px auto 24px; }
+
+    /* Reveal animation */
+    .reveal-on-scroll {
+        opacity: 0;
+        transform: translateY(22px);
+        transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+    .reveal-on-scroll.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    @media (max-width: 575.98px) {
+        .hud-tag { font-size: 0.64rem; padding: 4px 7px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xxl px-3 px-lg-4">
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6">
+                <div class="hero-badge">
+                    <span class="dot-live"></span>
+                    <span data-i18n="hero_badge">VLM + LLM Thoracic Radiology Pipeline</span>
+                </div>
+                <h1 class="hero-title" data-i18n="hero_title">
+                    Intelligent Chest X-Ray Report Generation &amp; Clinical Q&amp;A
+                </h1>
+                <p class="hero-desc" data-i18n="hero_desc">
+                    An end-to-end multimodal radiology assistant combining BLIP Vision-Language scanning with LLM clinical structuring, automatic 11-section PDF reports, plain-language explanations, and multilingual Q&amp;A.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('generate_page') }}" class="btn-rad-primary px-4 py-3">
+                        <i class="fas fa-file-medical-alt"></i>
+                        <span data-i18n="hero_cta_primary">Generate Report</span>
+                        <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                    <a href="#how-it-works" class="btn-rad-outline px-4 py-3">
+                        <i class="fas fa-diagram-project"></i>
+                        <span data-i18n="hero_cta_secondary">See How It Works</span>
+                    </a>
+                </div>
+
+                <div class="telemetry-strip">
+                    <div class="telemetry-chip mono-font">
+                        <i class="fas fa-eye"></i>
+                        <span>VLM: {{ vlm_model_name }}</span>
+                    </div>
+                    <div class="telemetry-chip mono-font">
+                        <i class="fas fa-brain"></i>
+                        <span>LLM: {{ llm_model_name }}</span>
+                    </div>
+                    <div class="telemetry-chip mono-font">
+                        <i class="fas fa-microchip"></i>
+                        <span>Device: {{ device_name }}</span>
+                    </div>
+                    <div class="telemetry-chip mono-font">
+                        <i class="fas fa-comments"></i>
+                        <span>Chat: {{ 'Active' if chatbot_available else 'Offline' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Animated Chest X-Ray Scanner Showcase -->
+            <div class="col-lg-6">
+                <div class="scanner-frame">
+                    <div class="scanner-topbar mono-font">
+                        <span><i class="fas fa-x-ray me-2"></i>PACS · CXR-PA VIEW</span>
+                        <span><i class="fas fa-circle text-info me-1" style="font-size: 0.55rem;"></i><span data-i18n="hud_status">THORACIC SCAN READY</span></span>
+                    </div>
+
+                    <div class="scanner-viewport">
+                        <div class="xray-laser-beam"></div>
+                        <div class="xray-laser-glow"></div>
+
+                        <div class="hud-tag hud-1"><span class="hud-dot"></span><span data-i18n="hud_lung">Lung Fields &amp; Pleura</span></div>
+                        <div class="hud-tag hud-2"><span class="hud-dot"></span><span data-i18n="hud_heart">Cardiomediastinal Silhouette</span></div>
+                        <div class="hud-tag hud-3"><span class="hud-dot"></span><span data-i18n="hud_angles">Costophrenic Angles</span></div>
+                        <div class="hud-tag hud-4"><span class="hud-dot"></span><span data-i18n="hud_ribs">Thoracic Cage &amp; Spine</span></div>
+
+                        <!-- Stylized Thoracic Chest X-Ray SVG -->
+                        <svg class="thorax-svg" viewBox="0 0 260 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Animated Chest X-Ray Scan">
+                            <!-- Spine column -->
+                            <rect x="122" y="22" width="16" height="225" rx="6" fill="rgba(186,230,253,0.16)" stroke="rgba(125,211,252,0.4)" stroke-width="1.2"/>
+                            <!-- Trachea -->
+                            <path d="M130 22 L130 88 M130 88 L112 108 M130 88 L148 108" stroke="rgba(125,211,252,0.65)" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Clavicles -->
+                            <path d="M126 42 Q88 30 48 48" stroke="rgba(224,242,254,0.65)" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M134 42 Q172 30 212 48" stroke="rgba(224,242,254,0.65)" stroke-width="4" stroke-linecap="round"/>
+
+                            <!-- Lungs with subtle breathing animation -->
+                            <g class="lung-breath">
+                                <!-- Right Lung (viewer's left) -->
+                                <path d="M116 56 C88 58 56 82 48 134 C42 174 44 214 58 228 C78 222 104 214 118 216 L118 56 Z"
+                                      fill="rgba(56,189,248,0.16)" stroke="rgba(56,189,248,0.75)" stroke-width="2"/>
+                                <!-- Left Lung (viewer's right) -->
+                                <path d="M144 56 C172 58 204 82 212 134 C218 174 216 214 202 228 C182 222 156 214 142 216 L142 56 Z"
+                                      fill="rgba(45,212,191,0.15)" stroke="rgba(45,212,191,0.75)" stroke-width="2"/>
+                            </g>
+
+                            <!-- Cardiac Silhouette -->
+                            <path d="M126 122 C110 132 106 168 118 194 C132 206 162 206 174 188 C178 162 158 128 136 122 Z"
+                                  fill="rgba(224,242,254,0.22)" stroke="rgba(186,230,253,0.65)" stroke-width="1.6"/>
+
+                            <!-- Ribcage arcs -->
+                            <g stroke="rgba(224,242,254,0.28)" stroke-width="2" stroke-linecap="round">
+                                <path d="M122 68 Q75 74 52 94"/>
+                                <path d="M138 68 Q185 74 208 94"/>
+                                <path d="M122 94 Q72 100 46 124"/>
+                                <path d="M138 94 Q188 100 214 124"/>
+                                <path d="M122 120 Q68 128 43 154"/>
+                                <path d="M138 120 Q192 128 217 154"/>
+                                <path d="M122 148 Q68 158 45 184"/>
+                                <path d="M138 148 Q192 158 215 184"/>
+                                <path d="M122 176 Q74 186 52 210"/>
+                                <path d="M138 176 Q186 186 208 210"/>
+                            </g>
+
+                            <!-- Diaphragm curves -->
+                            <path d="M48 228 Q84 204 124 224" stroke="rgba(125,211,252,0.55)" stroke-width="2" fill="none"/>
+                            <path d="M136 226 Q176 208 212 228" stroke="rgba(125,211,252,0.55)" stroke-width="2" fill="none"/>
+                        </svg>
+
+                        <div class="ecg-strip mono-font">
+                            <span style="font-size: 0.7rem; color: #2dd4bf;">VLM+LLM TELEMETRY</span>
+                            <svg viewBox="0 0 260 28" height="26" style="flex: 1;">
+                                <path class="ecg-line-path"
+                                      d="M0 14 L35 14 L44 10 L52 14 L64 14 L70 3 L78 25 L85 9 L92 14 L135 14 L144 10 L152 14 L164 14 L170 3 L178 25 L185 9 L192 14 L260 14"
+                                      fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section-block text-center">
+        <div class="section-tag mono-font" data-i18n="how_tag">WORKFLOW ARCHITECTURE</div>
+        <h2 class="section-title" data-i18n="how_title">How Our Chest X-Ray System Works</h2>
+        <p class="section-subtitle" data-i18n="how_subtitle">
+            From raw radiograph pixels to a structured PDF report and grounded multilingual consultation in seconds.
+        </p>
+
+        <div class="row g-4 text-start">
+            <div class="col-md-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="step-icon"><i class="fas fa-microscope"></i></div>
+                    <h3 class="h5 fw-bold mb-2" data-i18n="step1_title">01. Vision-Language Scan</h3>
+                    <p class="mb-0" style="color: var(--text-secondary); line-height: 1.65;" data-i18n="step1_desc">
+                        The uploaded chest X-ray is verified and analyzed by our MIMIC-CXR fine-tuned BLIP VLM (nathansutton/generate-cxr) conditioned on the patient's clinical indication.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="step-icon"><i class="fas fa-file-pdf"></i></div>
+                    <h3 class="h5 fw-bold mb-2" data-i18n="step2_title">02. Grounded Structuring &amp; Auto-PDF</h3>
+                    <p class="mb-0" style="color: var(--text-secondary); line-height: 1.65;" data-i18n="step2_desc">
+                        The LLM organizes raw observations into a simple-words patient summary, Findings, Impression, and Recommendations—strictly without inventing unseen abnormalities—and auto-downloads an 11-section PDF.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="step-icon"><i class="fas fa-comments"></i></div>
+                    <h3 class="h5 fw-bold mb-2" data-i18n="step3_title">03. Multilingual Grounded Chatbot</h3>
+                    <p class="mb-0" style="color: var(--text-secondary); line-height: 1.65;" data-i18n="step3_desc">
+                        Ask follow-up questions in English, Hindi, Urdu, Norwegian, or Spanish. Strict topic guardrails keep every answer grounded exclusively in your generated report.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Capabilities Grid -->
+    <section id="capabilities" class="section-block text-center">
+        <div class="section-tag mono-font" data-i18n="feat_tag">CLINICAL CAPABILITIES</div>
+        <h2 class="section-title" data-i18n="feat_title">Designed for Medical Education &amp; Diagnostic Clarity</h2>
+
+        <div class="row g-4 mt-2 text-start">
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-comment-medical"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat1_t">Simple-Words Summary First</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat1_d">Every report opens with an easy-to-understand explanation of what the scan actually shows before technical medical terminology.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-file-medical"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat2_t">11-Section Clinical PDF</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat2_d">Automatically downloads a print-ready PDF containing Diagnostic Centre, Patient, Exam, Clinical History, Embedded X-Ray, Findings, Impression, Recommendations, and Radiologist Verification.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-shield-halved"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat3_t">Zero Fabricated Findings</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat3_d">Deterministic VLM decoding and strict LLM grounding ensure no fake normal defaults or hallucinated abnormalities are inserted.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-filter"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat4_t">Report-Locked Guardrails</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat4_d">Off-topic trivia, coding, and gibberish prompts are rejected automatically so the assistant stays strictly on the generated report.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-magnifying-glass-plus"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat5_t">Interactive X-Ray Zoom</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat5_d">Inspect subtle pulmonary markings with a real-time hover magnifier and adjustable 1x–5x zoom lens right alongside the report.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4 reveal-on-scroll">
+                <div class="rad-card">
+                    <div class="feat-icon"><i class="fas fa-circle-half-stroke"></i></div>
+                    <h3 class="h6 fw-bold mb-2" data-i18n="feat6_t">Dark PACS &amp; Light Modes</h3>
+                    <p class="small mb-0" style="color: var(--text-secondary);" data-i18n="feat6_d">Switch seamlessly between a clinical daylight theme and a low-glare PACS radiology workstation dark mode.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multilingual Interactive Showcase -->
+        <div class="lang-banner text-start reveal-on-scroll">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-7">
+                    <div class="section-tag mono-font mb-1" data-i18n="lang_tag">MULTILINGUAL ACCESS</div>
+                    <h3 class="h4 fw-bold mb-2" data-i18n="lang_title">Communicate Across Languages Effortlessly</h3>
+                    <p class="mb-0" style="color: var(--text-secondary);" data-i18n="lang_desc">
+                        Switch the entire interface between English, Hindi, Urdu, Norwegian, and Spanish—and ask the AI assistant questions about your chest X-ray report in your preferred language.
+                    </p>
+                </div>
+                <div class="col-lg-5 d-flex flex-wrap gap-2 justify-content-lg-end">
+                    <button type="button" class="lang-pill-btn" data-set-lang="en">English</button>
+                    <button type="button" class="lang-pill-btn" data-set-lang="hi">हिन्दी (Hindi)</button>
+                    <button type="button" class="lang-pill-btn" data-set-lang="ur">اردو (Urdu)</button>
+                    <button type="button" class="lang-pill-btn" data-set-lang="no">Norsk</button>
+                    <button type="button" class="lang-pill-btn" data-set-lang="es">Español</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final Bottom CTA -->
+    <section class="bottom-cta-box reveal-on-scroll">
+        <h2 class="h2 fw-bold mb-2" data-i18n="cta_title">Ready to Analyze a Chest X-Ray?</h2>
+        <p data-i18n="cta_desc">
+            Upload a frontal or lateral chest radiograph to generate a structured clinical PDF report and chat with the AI assistant.
+        </p>
+        <a href="{{ url_for('generate_page') }}" class="btn-rad-primary px-4 py-3 fs-6">
+            <i class="fas fa-file-medical-alt"></i>
+            <span data-i18n="cta_btn">Generate Report Now</span>
+            <i class="fas fa-arrow-right ms-1"></i>
+        </a>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    // Scroll reveal animations
+    const revealEls = document.querySelectorAll(".reveal-on-scroll");
+    if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("is-visible");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        revealEls.forEach((el) => observer.observe(el));
+    } else {
+        revealEls.forEach((el) => el.classList.add("is-visible"));
+    }
+
+    // Multilingual showcase buttons
+    const langButtons = document.querySelectorAll("[data-set-lang]");
+    function syncLangButtons(activeLang) {
+        langButtons.forEach((btn) => {
+            btn.classList.toggle("active", btn.getAttribute("data-set-lang") === activeLang);
+        });
+    }
+    syncLangButtons(localStorage.getItem("xraygpt_lang") || "en");
+
+    langButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const lang = btn.getAttribute("data-set-lang");
+            if (window.XRAYGPT_I18N) {
+                window.XRAYGPT_I18N.applyLanguage(lang);
+            }
+            syncLangButtons(lang);
+        });
+    });
+
+    const langSelect = document.getElementById("languageSelector");
+    if (langSelect) {
+        langSelect.addEventListener("change", () => syncLangButtons(langSelect.value));
+    }
+});
+</script>
+{% endblock %}

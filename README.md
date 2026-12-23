@@ -1,103 +1,122 @@
-# 🩺 Chest X-ray Report Generation via Vision-Language Models
+# 🩺 XRAYGPT — Chest X-Ray Report Generation & Multilingual AI Workstation
 
-A modular monolithic web application that generates radiology-style reports from chest X-ray images using Vision-Language Models (VLMs) and supports multilingual, contextual question-answering via Large Language Models (LLMs).
+An end-to-end multimodal radiology web application that scans chest X-ray images using a Vision-Language Model (**BLIP CXR**), structures truthful clinical reports with a **Large Language Model**, automatically exports a **2-page multilingual clinical PDF report** (with localized Receipt/Report IDs), and provides a **strictly report-grounded multilingual AI chatbot**.
 
-![Interface Screenshot (Dark Mode)](images/dark.png)
-![Interface Screenshot (Light Mode)](images/light.png)
-![Notes](images/notes.png)
-![Zoom Functionality](images/zoom.png)
+![Homepage Hero & Animated Thoracic Scanner](images/home-hero-en.jpg)
 
 ---
 
 ## Overview
 
-This project combines computer vision and natural language understanding to assist medical students and practitioners in interpreting chest X-rays. Users can:
+XRAYGPT is designed for medical students, educators, and clinical decision-support demonstrations. Starting from a chest radiograph, the application:
 
-- Upload chest X-ray images.
-- Automatically generate medical-style reports using Swin-T5.
-- Ask contextual questions about the report.
-- Receive multilingual explanations (e.g., Hindi, Urdu, Norwegian).
-- Take structured notes as a student or educator.
+- **Opens with an animated Thoracic Radiology Homepage (`/`)** featuring a live sweeping X-ray scanner visualization, anatomical telemetry markers, ECG waveform, and workflow overview.
+- **Provides a structured Patient & X-Ray Intake Form (`/generate`)** capturing Patient Name (First, Middle, Last), Date of Birth, Phone, Email, Gender, Blood Group, Smoking History, X-Ray View (`PA`, `AP`, `Lateral`), Past Health Issues, Known Allergies, and optional Past Medical Certificate upload.
+- **Scans & Explains Findings Without Fabrication** using deterministic VLM decoding (`nathansutton/generate-cxr`) and strict LLM grounding, opening every report with an **"In Simple Words (What Actually Happened)"** summary.
+- **Auto-Downloads a 2-Page Clinical PDF Report** containing Diagnostic Centre Information, Localized Report/Receipt ID, Report Date & Time, Patient Information, Examination Details, Past Health Issues & Certificate Reference, Embedded X-Ray Image, Detailed Findings, Impression / Conclusion, Recommendations, Radiologist Details, and Signature & Verification.
+- **Supports Full 5-Language Localization (`EN`, `HI`, `UR`, `NO`, `ES`)**: Switching the language translates the entire UI, generated report, chatbot replies, off-topic refusals, PDF headings/body, and even the **Receipt/Report ID** & downloaded PDF filename (with HarfBuzz Unicode text shaping for Hindi Devanagari and Urdu Perso-Arabic RTL).
+- **Enforces Report-Locked Chatbot Guardrails**: Answers questions grounded strictly in the generated report and rejects gibberish or unrelated off-topic questions.
 
 ---
-## Models and Data
-- VLMs used in this project are BLIP, Swin-BART, and Swin-T5
-- LLM used in this project is LLaMA3-8B Instruct (https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct)
-- Dataset used is called "CheXpert Plus". The first chunk of size 155GB is used (https://stanfordaimi.azurewebsites.net/datasets/5158c524-d3ab-4e02-96e9-6ee9efc110a1)
-- The weights of the best performing model (Swin +T5) can be found here (https://studntnu-my.sharepoint.com/personal/aleksace_ntnu_no/_layouts/15/onedrive.aspx?id=/personal/aleksace_ntnu_no/Documents/InnovationProject/swin-t5-model.pth&parent=/personal/aleksace_ntnu_no/Documents/InnovationProject&ga=1)
+
+## Screenshots
+
+### 1. Animated Chest X-Ray Homepage & Thoracic Scanner
+![Homepage Hero](images/home-hero-en.jpg)
+
+### 2. Multilingual Interface (Live Hindi Example & Language Switcher)
+![Homepage in Hindi](images/home-hero-hi.jpg)
+![Multilingual Access & CTA](images/multilingual-cta.jpg)
+
+### 3. Workflow Architecture & Clinical Capabilities
+![How Our Chest X-Ray System Works](images/how-it-works.jpg)
+![Clinical Capabilities](images/capabilities.jpg)
+
+### 4. Chest X-Ray Upload & Patient Intake Workstation (`/generate`)
+![Upload Form & Model Pipeline](images/intake-form-upload.jpg)
+![Patient Details & Past Health Issues](images/intake-form-details.jpg)
+
+### 5. Generated Report, Simple-Words Summary, X-Ray Viewer & Auto-PDF
+![Generated Report & X-Ray Viewer](images/report-generated.jpg)
+
+### 6. Grounded AI Chatbot & Off-Topic Guardrails
+![Chatbot Answering Report Question](images/chatbot-answer.jpg)
+![Chatbot Off-Topic Refusal](images/chatbot-guardrail.jpg)
+
+---
+
+## Models & Pipeline
+
+- **Vision-Language Model (VLM):** `nathansutton/generate-cxr` (BLIP trained on chest radiographs using the `indication:` prompt format).
+- **Large Language Model (LLM):** `Qwen/Qwen2.5-1.5B-Instruct` by default (ungated, multilingual, ~3.85 GB total VRAM with BLIP in `float16` on GPU). Configurable via `LLM_MODEL_NAME` and `HUGGING_FACE_HUB_TOKEN` in `.env`.
+- **PDF Engine:** `fpdf2` + `uharfbuzz` + `python-bidi` for 2-page A4 PDF generation with full Indic/Arabic text shaping (`Arial` + `Nirmala UI` fallback).
+- **Compute:** Runs automatically on **NVIDIA CUDA GPU** (`float16`/`bfloat16`) when available, with CPU fallback (`float32`).
+
 ---
 
 ## Features
 
-- 🔍 **Vision-Language Report Generation** (Swin-T5, Swin-BART, BLIP)
-- 💬 **Interactive Chatbot (LLaMA-3.1)** with multilingual responses
-- 🖼️ **Zoomable image preview**
-- 📝 **Note-taking section for medical education**
-- 🌗 **Dark/Light mode toggle**
-- 🧪 **ROUGE-1 metric evaluation**
-- 🔐 **No external API dependencies (except Hugging Face for model access)**
+- 🔍 **Vision-Language X-Ray Scanning** with image validation and zero fabricated fallback reports
+- 💡 **Simple-Words Summary First** explaining what the scan shows in everyday language
+- 📄 **Automatic 2-Page Clinical PDF Download** covering all 11 clinical & verification sections
+- 🌐 **Multilingual UI, Reports, PDFs & Receipt IDs** (`English`, `हिन्दी`, `اردو`, `Norsk`, `Español`)
+- 💬 **Grounded AI Chatbot** with automatic detection and refusal of unrelated or gibberish queries
+- 🔎 **Interactive 1x–5x X-Ray Hover Zoom** alongside the generated report
+- 📝 **Medical Student Notes & Keyword Copy** for educational review
+- 🌗 **PACS Dark Mode & Clinical Light Mode** persisted across pages
 
 ---
 
 ## Technology Stack
 
-| Layer         | Technology                         |
-|--------------|-------------------------------------|
-| Backend       | Python, Flask, PyTorch, Hugging Face Transformers |
-| Frontend      | HTML5, CSS3, JavaScript, Bootstrap |
-| Deep Learning | Swin-T5, LLaMA-3, BLIP, Torchvision |
-| Deployment    | Docker, NVIDIA CUDA, Git, GitHub   |
-| Development   | VS Code                            |
+| Layer | Technology |
+| --- | --- |
+| Backend | Python 3.12, Flask, PyTorch (CUDA / CPU), Hugging Face Transformers |
+| PDF Generation | `fpdf2`, `uharfbuzz`, `python-bidi`, Pillow |
+| Frontend | HTML5, CSS3, Vanilla JS, Bootstrap 5, Font Awesome |
+| AI Models | `nathansutton/generate-cxr` (BLIP CXR), `Qwen/Qwen2.5-1.5B-Instruct` |
 
 ---
 
 ## Application Architecture
 
-This is a **modular monolithic** application organized into the following components:
-
-- `app.py`: Main Flask entry point
-- `vlm_utils.py`: Vision-Language Model loading and inference
-- `chat_utils.py`: LLM-based contextual question answering
-- `preprocess.py`: Image transformations and metadata extraction
-- `templates/`: Jinja2 HTML files (frontend)
-- `static/`: CSS, JS, and assets
+- `app.py`: Main Flask application (`/`, `/generate`, `/predict`, `/download-report/<report_id>`, `/chat`), VLM/LLM loading, grounded structuring, and chatbot guardrails
+- `pdf_report.py`: 2-page A4 multilingual PDF generator with HarfBuzz shaping and embedded X-ray image
+- `localization.py`: Translations, localized Receipt/Report IDs (`XR-`, `रसीद-`, `رسید-`, `KVITT-`, `RECIBO-`), localized filenames, and prompt language helpers
+- `static/i18n.js`: Client-side 5-language UI switcher and form language synchronization
+- `templates/base.html`: Shared PACS Dark / Clinical Light theme, navbar, language selector, and theme toggle
+- `templates/home.html`: Animated chest X-ray homepage with sweeping laser scan SVG, HUD telemetry, and pipeline overview
+- `templates/index.html`: Patient intake workstation, live thumbnail preview, hover zoom viewer, PDF auto-download, student notes, and chatbot
 
 ---
 
-## Getting Started
+## Getting Started (Windows PowerShell)
 
 ### Prerequisites
-
-- Python 3.9+
-- CUDA-enabled GPU (recommended)
-- Docker (optional for containerized setup)
+- Python 3.9+ (tested on Python 3.12)
+- NVIDIA CUDA GPU recommended (tested on RTX 3050 6 GB Laptop GPU)
 
 ### Setup Instructions
 
-```bash
+```powershell
 # 1. Clone the repository
 git clone https://github.com/ammarlodhi255/Chest-xray-report-generation-app-using-VLM-and-LLM.git
 cd Chest-xray-report-generation-app-using-VLM-and-LLM
 
-# 2. Create virtual environment
+# 2. Create and activate virtual environment
 python -m venv venv
-source venv/bin/activate  # or venv\Scripts\activate on Windows
+.\venv\Scripts\Activate.ps1
 
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. (Optional) Load HF Token for private LLaMA access
-export HF_TOKEN=your_token_here
+# (Optional for NVIDIA GPU on Windows) Install CUDA-enabled PyTorch:
+pip install --upgrade --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu126
 
-# 5. Running the App
-python app.py
-
-Then visit: http://127.0.0.1:5000
+# 4. Run the application
+.\venv\Scripts\python.exe app.py
 ```
-### LLM Interactions
 
+Then open **`http://127.0.0.1:5000`** in your browser.
 
-![Initialization](images/llm-1.png)
-![Hindi](images/hindi.png)
-![Urdu](images/urdu.png)
-![Norwegian](images/norwegian.png)
+*(Optional)* To use a different gated Hugging Face LLM, create a `.env` file with `LLM_MODEL_NAME=...` and `HUGGING_FACE_HUB_TOKEN=...`.
